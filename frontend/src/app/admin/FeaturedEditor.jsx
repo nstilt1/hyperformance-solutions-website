@@ -59,21 +59,35 @@ function FnSelect({ value, onChange }) {
 
 const piLabel = (k) => (k > 0 ? `${k}π ≈ ${(k * PI).toFixed(2)}s` : "Off")
 
-function ButtonRow({ button, onChange, onRemove, withVariant = true }) {
+function ButtonRow({ button, onChange, onRemove }) {
   return (
     <div className="grid grid-cols-12 gap-2">
       <Input className="col-span-4" placeholder="Button text" value={button.label}
         onChange={(e) => onChange({ ...button, label: e.target.value })} />
-      <Input className={withVariant ? "col-span-4" : "col-span-6"} placeholder="/contact or https://…" value={button.href}
+      <Input className="col-span-4" placeholder="/contact or https://…" value={button.href}
         onChange={(e) => onChange({ ...button, href: e.target.value })} />
-      {withVariant ? (
-        <select className={`${select} col-span-2`} value={button.variant}
-          onChange={(e) => onChange({ ...button, variant: e.target.value })}>
-          <option value="primary">Solid</option>
-          <option value="secondary">Outline</option>
-        </select>
-      ) : null}
+      <select className={`${select} col-span-2`} value={button.variant}
+        onChange={(e) => onChange({ ...button, variant: e.target.value })}>
+        <option value="primary">Solid</option>
+        <option value="secondary">Outline</option>
+      </select>
       <Button variant="outline" className="col-span-2" onClick={onRemove}>Remove</Button>
+    </div>
+  )
+}
+
+function ButtonsEditor({ buttons, onChange, newButton }) {
+  return (
+    <div className="space-y-2">
+      <div className={label}>Buttons</div>
+      {buttons.map((b, i) => (
+        <ButtonRow key={i} button={b}
+          onChange={(nb) => onChange(buttons.map((x, j) => (j === i ? nb : x)))}
+          onRemove={() => onChange(buttons.filter((_, j) => j !== i))} />
+      ))}
+      <Button variant="outline" size="sm" onClick={() => onChange([...buttons, newButton])}>
+        Add button
+      </Button>
     </div>
   )
 }
@@ -268,18 +282,8 @@ export default function FeaturedEditor({ value, onChange }) {
           <Field title="Subtext">
             <Textarea rows={2} value={hero.subtitle} onChange={(e) => setHero({ subtitle: e.target.value })} />
           </Field>
-          <div className="space-y-2">
-            <div className={label}>Buttons</div>
-            {hero.buttons.map((b, i) => (
-              <ButtonRow key={i} button={b}
-                onChange={(nb) => setHero({ buttons: hero.buttons.map((x, j) => (j === i ? nb : x)) })}
-                onRemove={() => setHero({ buttons: hero.buttons.filter((_, j) => j !== i) })} />
-            ))}
-            <Button variant="outline" size="sm"
-              onClick={() => setHero({ buttons: [...hero.buttons, { label: "", href: "/", variant: "secondary" }] })}>
-              Add button
-            </Button>
-          </div>
+          <ButtonsEditor buttons={hero.buttons} onChange={(buttons) => setHero({ buttons })}
+            newButton={{ label: "", href: "/", variant: "secondary" }} />
         </section>
 
         <section className="space-y-4 rounded-lg border p-4">
@@ -403,15 +407,8 @@ export default function FeaturedEditor({ value, onChange }) {
                 </>
               ) : null}
             </div>
-            {p.button ? (
-              <ButtonRow button={p.button} withVariant={false}
-                onChange={(button) => setProject(i, { button })}
-                onRemove={() => setProject(i, { button: null })} />
-            ) : (
-              <Button variant="outline" size="sm" onClick={() => setProject(i, { button: { label: "Learn more", href: "/portfolio", variant: "primary" } })}>
-                Add button
-              </Button>
-            )}
+            <ButtonsEditor buttons={p.buttons} onChange={(buttons) => setProject(i, { buttons })}
+              newButton={{ label: "Learn more", href: "/portfolio", variant: p.buttons.length ? "secondary" : "primary" }} />
           </div>
         ))}
       </section>

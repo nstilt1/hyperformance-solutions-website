@@ -8,6 +8,7 @@ const STYLES = {
     "border border-white/25 bg-white/10 text-white hover:bg-white/20 backdrop-blur",
   // For buttons on the light page body (featured projects).
   dark: "bg-zinc-900 text-white hover:bg-zinc-700",
+  darkOutline: "border border-zinc-300 bg-white text-zinc-900 hover:bg-zinc-100",
 }
 
 /** Internal hrefs ("/…", "#…") use client routing; anything else opens a new tab. */
