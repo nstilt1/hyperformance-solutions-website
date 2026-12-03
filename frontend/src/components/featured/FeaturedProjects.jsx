@@ -107,6 +107,19 @@ export function FeaturedSide({ side, isFirst }) {
   )
 }
 
+function ProjectButtons({ buttons, className = "" }) {
+  if (!buttons.length) return null
+  return (
+    <div className={`flex flex-wrap gap-3 ${className}`}>
+      {buttons.map((b, i) => (
+        <FeaturedLink key={`${b.href}-${i}`} href={b.href} variant={b.variant === "secondary" ? "darkOutline" : "dark"}>
+          {b.label}
+        </FeaturedLink>
+      ))}
+    </div>
+  )
+}
+
 /** Full-width row: optional heading, then one content block across the row. */
 function FullWidthRow({ project }) {
   const hasHeading = project.title || project.subtext
@@ -127,11 +140,7 @@ function FullWidthRow({ project }) {
         <div className="min-w-0">
           <FeaturedSide side={project.left} isFirst={!project.title} />
         </div>
-        {project.button ? (
-          <div className="mt-8">
-            <FeaturedLink href={project.button.href} variant="dark">{project.button.label}</FeaturedLink>
-          </div>
-        ) : null}
+        <ProjectButtons buttons={project.buttons} className="mt-8" />
       </div>
       {project.dividerBelow ? <hr className="mx-auto mt-14 max-w-6xl border-zinc-200 md:mt-20" /> : null}
     </section>
@@ -141,16 +150,12 @@ function FullWidthRow({ project }) {
 function FeaturedRow({ project }) {
   if (project.layout === "full") return <FullWidthRow project={project} />
   const rightFirstMobile = project.mobileOrder === "right-first"
-  // Put the button under the text side; if both/neither are text, under the row.
+  // Put the buttons under the text side; if both/neither are text, under the row.
   const textSide =
     project.left.type === "text" ? "left" : project.right.type === "text" ? "right" : null
-  const button = project.button ? (
-    <div className="mt-6">
-      <FeaturedLink href={project.button.href} variant="dark">
-        {project.button.label}
-      </FeaturedLink>
-    </div>
-  ) : null
+  const buttons = (
+    <ProjectButtons buttons={project.buttons} className={textSide ? "mt-6" : "mx-auto mt-6 max-w-6xl justify-center"} />
+  )
 
   return (
     <section className="px-6 py-14 md:py-20">
@@ -159,7 +164,7 @@ function FeaturedRow({ project }) {
         {/* Mobile stacks the sides (order chosen per project); desktop is always left | right. */}
         <div className={`min-w-0 ${rightFirstMobile ? "order-3" : "order-1"} md:order-1`}>
           <FeaturedSide side={project.left} isFirst />
-          {textSide === "left" ? button : null}
+          {textSide === "left" ? buttons : null}
         </div>
         {project.dividerBetween ? <hr className="order-2 border-zinc-200 md:hidden" /> : null}
         <div
@@ -171,10 +176,10 @@ function FeaturedRow({ project }) {
           ].join(" ")}
         >
           <FeaturedSide side={project.right} isFirst={project.left.type !== "text"} />
-          {textSide === "right" ? button : null}
+          {textSide === "right" ? buttons : null}
         </div>
       </div>
-      {textSide === null && button ? <div className="mx-auto max-w-6xl text-center">{button}</div> : null}
+      {textSide === null ? buttons : null}
       {project.dividerBelow ? <hr className="mx-auto mt-14 max-w-6xl border-zinc-200 md:mt-20" /> : null}
     </section>
   )

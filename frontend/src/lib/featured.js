@@ -71,7 +71,7 @@ export function newFeaturedProject() {
     subtext: "",
     left: { type: "text", title: "Project title", subtext: "" },
     right: { type: "image", imagePath: "", imageAlt: "" },
-    button: null,
+    buttons: [],
     dividerAbove: true,
     dividerBelow: false,
     dividerBetween: false,
@@ -105,6 +105,10 @@ function normalizeButton(b) {
   const href = str(b.href).trim()
   if (!label || !href) return null
   return { label, href, variant: oneOf(b.variant, BUTTON_VARIANTS, "primary") }
+}
+
+function normalizeButtons(list) {
+  return list.map(normalizeButton).filter(Boolean)
 }
 
 // The kaleidoscope's raw source image must never be displayed anywhere; it is
@@ -339,7 +343,7 @@ export function normalizeFeatured(raw) {
   const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}
   const hero = src.hero && typeof src.hero === "object" ? src.hero : {}
   const buttons = Array.isArray(hero.buttons)
-    ? hero.buttons.map(normalizeButton).filter(Boolean)
+    ? normalizeButtons(hero.buttons)
     : DEFAULT_HERO.buttons
 
   return {
@@ -360,7 +364,8 @@ export function normalizeFeatured(raw) {
             subtext: str(proj.subtext),
             left: normalizeSide(proj.left),
             right: normalizeSide(proj.right),
-            button: normalizeButton(proj.button),
+            // Older saved data has a single `button` instead of `buttons`.
+            buttons: normalizeButtons(Array.isArray(proj.buttons) ? proj.buttons : [proj.button]),
             dividerAbove: bool(proj.dividerAbove, true),
             dividerBelow: bool(proj.dividerBelow, false),
             dividerBetween: bool(proj.dividerBetween, false),
