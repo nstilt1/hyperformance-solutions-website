@@ -45,6 +45,16 @@ In `html page`, `{{photos 6}}` becomes `<img id="photo-1">` to `<img id="photo-6
 and `{{html}}` is where the learner's HTML goes. `{{flower 1}}` to `{{flower 6}}` are built-in
 drawings to use as an image's `src`, in previews too. Other images need an `https:` address.
 
+Steps with an interval should have a speed slider. Put this in `html page` and have
+the learner wait `60 - speed.value` milliseconds, so a higher number is faster:
+
+```html
+<input id="speed" type="range" min="1" max="59" value="30" data-interval-from="60">
+```
+
+`data-interval-from` makes the page restart running intervals when the slider moves.
+Sliders and text boxes keep their value between runs if they have an id.
+
 ## Checks
 
 ```
@@ -63,6 +73,7 @@ lines of a test or hint are indented four spaces. They can use `await` and these
 | `uses("setInterval(")` | True if the code contains this. Ignores spaces and JavaScript comments. Also takes a regular expression |
 | `await wait(500)` | Waits that many milliseconds |
 | `await changes(() => hue("html"), 500)` | True if the value is different after the wait |
+| `logged("hi mom")` | True if `console.log` printed exactly this line |
 | `press("#button")`, `release("#button")` | Presses or lets go |
 
 Check the result first, and use `uses` only when the method itself is the point.

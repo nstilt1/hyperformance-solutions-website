@@ -3,14 +3,14 @@ title: Daydream Filter, a project for beginners
 summary: Make a whole web page drift through the rainbow while you hold down a button. You'll write your first JavaScript along the way.
 level: beginner
 languages: javascript, html, css
-minutes: 50
+minutes: 60
 requires:
 related:
 photos: colorful flowers
 warning: photosensitivity
 ---
 
-You'll build a button that shifts every color on a page for as long as you hold it. It takes about fifteen lines of code, and you'll understand every one of them.
+You'll build a button that shifts every color on a page for as long as you hold it. It takes about twenty lines of code, and you'll understand every one of them.
 
 Three languages work together on a web page:
 
@@ -25,25 +25,32 @@ Each step asks for one small change. Press **Run** to try your code. Nothing you
   body { margin: 0; height: 100vh; display: grid; place-items: center; background: #2b1055; overflow: hidden; }
   div { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
   img { width: 100%; height: 100%; object-fit: cover; }
-  button { position: relative; padding: 14px 22px; font: 600 16px Arial, sans-serif; border: 0; border-radius: 99px; background: #fff; color: #2b1055; cursor: pointer; box-shadow: 0 4px 20px #0006; touch-action: none; user-select: none; -webkit-user-select: none; }
+  main { position: relative; display: grid; gap: 12px; justify-items: center; }
+  label { display: flex; gap: 8px; align-items: center; padding: 6px 14px; font: 600 14px Arial, sans-serif; border-radius: 99px; background: #fff; color: #2b1055; }
+  input { width: 110px; accent-color: #7e22ce; }
+  button { padding: 14px 22px; font: 600 16px Arial, sans-serif; border: 0; border-radius: 99px; background: #fff; color: #2b1055; cursor: pointer; box-shadow: 0 4px 20px #0006; touch-action: none; user-select: none; -webkit-user-select: none; }
 </style>
 <div>
   <img src="{{flower 1}}" alt=""><img src="{{flower 5}}" alt=""><img src="{{flower 3}}" alt="">
   <img src="{{flower 4}}" alt=""><img src="{{flower 2}}" alt=""><img src="{{flower 6}}" alt="">
 </div>
-<button id="hold">Hold to daydream</button>
+<main>
+  <button id="hold">Hold to daydream</button>
+  <label>Speed <input id="speed" type="range" min="1" max="59" value="30"></label>
+</main>
 <script>
   let page = document.getElementsByTagName("html")[0];
   let button = document.getElementById("hold");
+  let speed = document.getElementById("speed");
   let hueShift = 0;
   let timer;
   let stop = () => clearInterval(timer);
   let start = () => {
     stop();
     timer = setInterval(() => {
-      page.style = "filter: hue-rotate(" + hueShift + "deg)";
       hueShift = ++hueShift % 360;
-    }, 30);
+      page.style = "filter: hue-rotate(" + hueShift + "deg)";
+    }, 60 - speed.value);
   };
   button.onpointerdown = start;
   button.onpointerup = button.onpointerleave = button.onpointercancel = stop;
@@ -67,6 +74,8 @@ h1 { margin: 0; font-size: 24px; }
 p { margin: 6px 0 14px; }
 #gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; }
+label { font-weight: bold; }
+input { width: 180px; margin-left: 6px; vertical-align: middle; accent-color: #d6246e; }
 button { margin-bottom: 14px; padding: 12px 20px; font: bold 16px Arial, sans-serif; color: #fff; background: #d6246e; border: 0; border-radius: 99px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
 ```
 
@@ -110,7 +119,20 @@ Use `+` to join strings. This is called **concatenation**:
 
 That makes `"hi mom"`. The middle piece, `" "`, is a string holding a single space. JavaScript joins exactly what you give it and never adds spaces for you.
 
-**Your turn:** this code makes `"himom"`. Add the missing space as its own string in the middle.
+### See it in the console
+
+`console.log` prints a value to the **console**, a place where code can leave you messages. Programmers use it constantly to check what their code is doing:
+
+```js
+console.log("It works!");
+```
+
+Visitors to a page don't see the console, but here it appears under your code.
+
+**Your turn:**
+
+1. This code makes `"himom"`. Add the missing space as its own string in the middle.
+2. On a new line, use `console.log` to print `message`.
 
 ```js start
 let message = "hi" + "mom";
@@ -118,6 +140,7 @@ let message = "hi" + "mom";
 
 ```js solution
 let message = "hi" + " " + "mom";
+console.log(message);
 ```
 
 ```checks
@@ -127,6 +150,9 @@ let message = "hi" + " " + "mom";
 - You joined three strings with +
   test: uses(/(["'])hi\1\s*\+\s*(["']) \2\s*\+\s*(["'])mom\3/)
   hint: Put " " between the other two strings, with a + on each side.
+- The console shows hi mom
+  test: logged("hi mom") && uses(/console\.log\(\s*message\s*\)/)
+  hint: Write console.log(message); on its own line. Leave the quotes off, because message is a variable.
 ```
 
 ## Join text and a number
@@ -145,11 +171,13 @@ That makes `"I am 30 years old"`. Notice that `age` has no quotes. With quotes i
 ```js start
 let hueShift = 90;
 let filterText = "hue-rotate(" + "deg)";
+console.log(filterText);
 ```
 
 ```js solution
 let hueShift = 90;
 let filterText = "hue-rotate(" + hueShift + "deg)";
+console.log(filterText);
 ```
 
 ```checks
@@ -532,11 +560,51 @@ for (let i = 0; i < photos.length; i++) {
   hint: Keep the for loop and change only the number in the middle part.
 ```
 
+## Try to animate with a loop
+
+A loop can change `hueShift` again and again. So could it make the colors **move**? Find out.
+
+This loop adds 1 to `hueShift` each turn, changes the page's color, and prints the number to the console.
+
+**Your turn:**
+
+1. Press **Run** and watch the page. The loop takes 90 tiny steps, so does the color glide, or does it jump?
+2. Change `90` to `180` and run it again. Scroll through the console too.
+
+The console proves that the loop really counted. But you only ever see the **last** color, because a loop finishes all its turns before the browser draws the page again. It's like flipping through a whole cartoon before opening your eyes.
+
+```js start
+let page = document.getElementsByTagName("html")[0];
+let hueShift = 0;
+
+for (let i = 0; i < 90; i++) {
+  hueShift = ++hueShift % 360;
+  page.style = "filter: hue-rotate(" + hueShift + "deg)";
+  console.log(hueShift);
+}
+```
+
+```js solution
+let page = document.getElementsByTagName("html")[0];
+let hueShift = 0;
+
+for (let i = 0; i < 180; i++) {
+  hueShift = ++hueShift % 360;
+  page.style = "filter: hue-rotate(" + hueShift + "deg)";
+  console.log(hueShift);
+}
+```
+
+```checks
+- The loop counted all the way to 180
+  test: logged("1") && logged("180")
+  hint: Change the 90 in the middle part of the for loop to 180.
+- The page jumped straight to the last color
+  test: hue("html") === 180 && !(await changes(() => hue("html"), 300))
+  hint: Keep the line that sets page.style inside the loop.
+```
+
 ## Use an interval for movement
-
-Could a loop make the colors move? Press **Run** and see.
-
-The loop counts from 0 to 180, but you only see the end. A loop finishes **all its turns at once**, before the browser draws the page again.
 
 To see each change, you need time between them. `setInterval` runs your code, waits, and runs it again:
 
@@ -546,45 +614,67 @@ setInterval(() => {
 }, 30);
 ```
 
-The `() => { }` is a **function**, which is code saved up to run later. The `30` is the wait in milliseconds. There are 1,000 milliseconds in a second, so this runs about 33 times a second.
+The `() => { }` is a **function**, which is code saved up to run later. The `30` is the wait in milliseconds. There are 1,000 milliseconds in a second.
 
 | Use | When you want |
 | --- | --- |
 | A loop | to handle many things right now |
 | An interval | to change something over time |
 
-**Your turn:** replace the `for` loop with a `setInterval` that waits `30` milliseconds. Inside it, set the style and then add 1 to `hueShift`, wrapping around at 360.
+### Add a speed control
+
+The page now has a slider, which is an HTML `input` with the type `range`. Its `value` property tells you where it's set, from 1 to 59.
+
+A longer wait means **slower** movement, which is backwards for a speed slider. Subtracting flips it around: `60 - speed.value` gives a short wait at high speed and a long one at low speed.
+
+**Your turn:**
+
+1. Replace the `for` line with `setInterval(() => {`
+2. Replace the last `}` with `}, 60 - speed.value);`
+3. Run it, then drag the slider. This page restarts your interval with the new wait each time you move it.
+
+```html page
+<h1 id="title">My daydream page</h1>
+<p id="caption">Six photos, ready for some color.</p>
+<p><label for="speed">Speed</label> <input id="speed" type="range" min="1" max="59" value="30" data-interval-from="60"></p>
+{{html}}
+<div id="gallery">
+  {{photos 6}}
+</div>
+```
 
 ```js start
 let page = document.getElementsByTagName("html")[0];
+let speed = document.getElementById("speed");
 let hueShift = 0;
 
 for (let i = 0; i < 180; i++) {
-  page.style = "filter: hue-rotate(" + hueShift + "deg)";
   hueShift = ++hueShift % 360;
+  page.style = "filter: hue-rotate(" + hueShift + "deg)";
 }
 ```
 
 ```js solution
 let page = document.getElementsByTagName("html")[0];
+let speed = document.getElementById("speed");
 let hueShift = 0;
 
-let timer = setInterval(() => {
-  page.style = "filter: hue-rotate(" + hueShift + "deg)";
+setInterval(() => {
   hueShift = ++hueShift % 360;
-}, 30);
+  page.style = "filter: hue-rotate(" + hueShift + "deg)";
+}, 60 - speed.value);
 ```
 
 ```checks
-- You used setInterval
-  test: uses("setInterval(")
-  hint: Change the for line to setInterval(() => { and the last line to }, 30);
-- The whole page's color keeps changing
-  test: await changes(() => hue("html"), 600)
+- You used setInterval instead of a loop
+  test: uses("setInterval(") && !uses(/\bfor\s*\(/)
+  hint: Change the for line to setInterval(() => {
+- The whole page's color glides in small steps
+  test: await (async () => { let a = hue("html"); await wait(200); let d = (hue("html") - a + 360) % 360; return d > 0 && d < 90; })()
   hint: Both lines from the loop belong inside the curly braces of setInterval.
-- It moves in small steps
-  test: await (async () => { let a = hue("html"); await wait(120); let d = (hue("html") - a + 360) % 360; return d > 0 && d < 60; })()
-  hint: Add 1 to hueShift each time, and wait 30 milliseconds.
+- The wait comes from the slider
+  test: uses(/60\s*-\s*speed\.value/)
+  hint: The last line should be }, 60 - speed.value);
 ```
 
 ## Make it stop
@@ -607,38 +697,42 @@ if (score >= 100) {
 
 `>=` means "is greater than or equal to".
 
-**Your turn:** `runFor` says how many milliseconds to run, and `elapsed` counts how many have passed. Inside the interval, add an `if` that clears `timer` once `elapsed` reaches `runFor`.
+This code also uses `Date.now()`, which gives the current time in milliseconds. Subtracting the start time from it tells you how long the animation has been running, whatever the speed.
+
+**Your turn:** `runFor` says how many milliseconds to run, and `elapsed` is how many have passed. Inside the interval, add an `if` that clears `timer` once `elapsed` reaches `runFor`. Then try a different speed and run it again.
 
 ```js start
 let page = document.getElementsByTagName("html")[0];
+let speed = document.getElementById("speed");
 let hueShift = 0;
 let runFor = 2000;
-let elapsed = 0;
+let startTime = Date.now();
 
 let timer = setInterval(() => {
-  page.style = "filter: hue-rotate(" + hueShift + "deg)";
   hueShift = ++hueShift % 360;
-  elapsed = elapsed + 30;
+  page.style = "filter: hue-rotate(" + hueShift + "deg)";
+  let elapsed = Date.now() - startTime;
 
   // Stop here when elapsed reaches runFor
-}, 30);
+}, 60 - speed.value);
 ```
 
 ```js solution
 let page = document.getElementsByTagName("html")[0];
+let speed = document.getElementById("speed");
 let hueShift = 0;
 let runFor = 2000;
-let elapsed = 0;
+let startTime = Date.now();
 
 let timer = setInterval(() => {
-  page.style = "filter: hue-rotate(" + hueShift + "deg)";
   hueShift = ++hueShift % 360;
-  elapsed = elapsed + 30;
+  page.style = "filter: hue-rotate(" + hueShift + "deg)";
+  let elapsed = Date.now() - startTime;
 
   if (elapsed >= runFor) {
     clearInterval(timer);
   }
-}, 30);
+}, 60 - speed.value);
 ```
 
 ```checks
@@ -646,7 +740,7 @@ let timer = setInterval(() => {
   test: await changes(() => hue("html"), 400)
   hint: Keep the style line inside the interval.
 - It stops by itself after about runFor milliseconds
-  test: runFor > 0 && runFor <= 5000 && (await wait(runFor * 1.3 + 400), !(await changes(() => hue("html"), 500)))
+  test: runFor > 0 && runFor <= 5000 && (await wait(runFor + 400), !(await changes(() => hue("html"), 500)))
   hint: Inside the interval, write if (elapsed >= runFor) { clearInterval(timer); }
 - The stopping point comes from runFor
   test: uses(/(elapsed\s*>=?\s*runFor|runFor\s*<=?\s*elapsed)/)
@@ -667,10 +761,10 @@ That means "when someone presses the button, run `start`". There are no brackets
 
 **Your turn:** fill in the two functions.
 
-1. In `start`, set `timer` to an interval that shifts the page's color.
+1. In `start`, set `timer` to an interval that shifts the page's color. Use the speed slider for its wait.
 2. In `stop`, clear that timer.
 
-Then press and hold your button.
+Then press and hold your button. Try it at different speeds.
 
 ```html start
 <button id="dream-button">Hold to daydream</button>
@@ -683,6 +777,7 @@ Then press and hold your button.
 ```js start
 let page = document.getElementsByTagName("html")[0];
 let button = document.getElementById("dream-button");
+let speed = document.getElementById("speed");
 let hueShift = 0;
 let timer;
 
@@ -703,6 +798,7 @@ button.onpointerleave = stop;
 ```js solution
 let page = document.getElementsByTagName("html")[0];
 let button = document.getElementById("dream-button");
+let speed = document.getElementById("speed");
 let hueShift = 0;
 let timer;
 
@@ -713,9 +809,9 @@ let stop = () => {
 let start = () => {
   stop();
   timer = setInterval(() => {
-    page.style = "filter: hue-rotate(" + hueShift + "deg)";
     hueShift = ++hueShift % 360;
-  }, 30);
+    page.style = "filter: hue-rotate(" + hueShift + "deg)";
+  }, 60 - speed.value);
 };
 
 button.onpointerdown = start;
@@ -729,7 +825,10 @@ button.onpointerleave = stop;
   hint: The setInterval belongs inside start, so it only runs when the button is pressed.
 - Holding the button shifts the colors
   test: press("#dream-button"), await changes(() => hue("html"), 500)
-  hint: In start, write timer = setInterval(() => { ... }, 30); with the two lines from earlier inside.
+  hint: In start, write timer = setInterval(() => { ... }, 60 - speed.value); with the two lines from earlier inside.
+- The speed comes from the slider
+  test: uses(/60\s*-\s*speed\.value/)
+  hint: Use 60 - speed.value for the wait, as you did in the last two steps.
 - Letting go stops them
   test: press("#dream-button"), await wait(200), release("#dream-button"), await wait(50), !(await changes(() => hue("html"), 400))
   hint: In stop, write clearInterval(timer);

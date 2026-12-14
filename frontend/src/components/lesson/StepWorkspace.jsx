@@ -37,7 +37,7 @@ export default function StepWorkspace({ step, files, onFilesChange, onReset, run
   const usesPhotos = (step.page.html || "").includes("{{photos")
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)] gap-3 max-lg:auto-rows-auto lg:grid-rows-[minmax(0,5fr)_minmax(0,6fr)]">
+    <div className={`grid h-full min-h-0 grid-cols-[minmax(0,1fr)] gap-3 max-lg:auto-rows-auto ${state.logs.length ? "lg:grid-rows-[minmax(0,7fr)_minmax(0,5fr)]" : "lg:grid-rows-[minmax(0,5fr)_minmax(0,6fr)]"}`}>
       <section aria-label="Code" className="flex min-h-[260px] flex-col overflow-hidden rounded-lg border bg-white lg:min-h-0">
         <div className="flex items-center justify-between gap-2 border-b bg-muted px-2 py-1.5">
           <Tabs items={tabs.map((t) => [t.lang, t.label])} value={active} onChange={setTab} label="Files" />
@@ -80,7 +80,11 @@ export default function StepWorkspace({ step, files, onFilesChange, onReset, run
           </div>
         ) : null}
         {state.logs.length ? (
-          <pre aria-label="Console" className="max-h-24 overflow-auto border-t bg-foreground px-3 py-2 text-[13px] text-white">{state.logs.join("\n")}</pre>
+          <div className="shrink-0 border-t bg-foreground text-white">
+            <p className="px-3 pt-1.5 text-xs text-white/70">Console</p>
+            {/* Newest line at the bottom, scrolled into view */}
+            <pre aria-label="Console" ref={(el) => { if (el) el.scrollTop = el.scrollHeight }} className="max-h-20 overflow-auto px-3 pb-2 text-[13px]">{state.logs.join("\n")}</pre>
+          </div>
         ) : null}
       </section>
 
@@ -137,19 +141,19 @@ function PhotoCredits({ photos, status }) {
   if (!credited.length) return note
   return (
     <>
-    {note}
-    <details className="max-h-32 overflow-auto border-t px-3 py-1.5 text-xs text-muted-foreground">
-      <summary className="cursor-pointer">Photo credits, from Openverse</summary>
-      <ol className="mt-1 list-decimal space-y-0.5 pb-1 pl-5">
-        {credited.map(({ credit }, i) => (
-          <li key={i}>
-            <a className="underline" href={credit.url} target="_blank" rel="noreferrer">{credit.title}</a>
-            {credit.creator ? ` by ${credit.creator}` : ""},{" "}
-            <a className="underline" href={credit.licenseUrl} target="_blank" rel="noreferrer">{credit.license}</a>
-          </li>
-        ))}
-      </ol>
-    </details>
+      {note}
+      <details className="max-h-32 overflow-auto border-t px-3 py-1.5 text-xs text-muted-foreground">
+        <summary className="cursor-pointer">Photo credits, from Openverse</summary>
+        <ol className="mt-1 list-decimal space-y-0.5 pb-1 pl-5">
+          {credited.map(({ credit }, i) => (
+            <li key={i}>
+              <a className="underline" href={credit.url} target="_blank" rel="noreferrer">{credit.title}</a>
+              {credit.creator ? ` by ${credit.creator}` : ""},{" "}
+              <a className="underline" href={credit.licenseUrl} target="_blank" rel="noreferrer">{credit.license}</a>
+            </li>
+          ))}
+        </ol>
+      </details>
     </>
   )
 }

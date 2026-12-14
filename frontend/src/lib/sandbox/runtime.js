@@ -19,7 +19,7 @@ export const RUNTIME = String.raw`
   var realClearInterval = window.clearInterval.bind(window);
   var realSetTimeout = window.setTimeout.bind(window);
   var realFrame = window.requestAnimationFrame.bind(window);
-  var live = new Set();
+  var live = new Map(); // id given to the learner -> { run, real }
   var blocked = false;
   // Errors raised in this file point at the learner's line, or at no line.
   var problem = function (text, line) { var e = new TypeError(text); e.lessonLine = line || null; return e; };
@@ -29,8 +29,8 @@ export const RUNTIME = String.raw`
   };
   window.setInterval = function (fn, ms) {
     var run = guarded("setInterval", fn, [].slice.call(arguments, 2));
-    var id = realSetInterval(run, Math.max(Number(ms) || 0, 16));
-    live.add(id);
+    var id = realSetInterval(run, Math.max(Number(ms) || 0, 4));
+    live.set(id, { run: run, real: id });
     realSetTimeout(function () {
       if (!live.has(id)) return;
       window.clearInterval(id);
@@ -38,7 +38,22 @@ export const RUNTIME = String.raw`
     }, cfg.maxMs);
     return id;
   };
-  window.clearInterval = function (id) { live.delete(id); realClearInterval(id); };
+  window.clearInterval = function (id) {
+    realClearInterval(live.has(id) ? live.get(id).real : id);
+    live.delete(id);
+  };
+  // A slider marked data-interval-from="60" restarts running intervals with a
+  // wait of 60 minus its value, so moving it changes the speed straight away.
+  document.addEventListener("input", function (e) {
+    var el = e.target;
+    if (el.id) send("input", { id: el.id, value: el.value });
+    if (!el.hasAttribute("data-interval-from") || blocked) return;
+    var ms = Math.max(Number(el.getAttribute("data-interval-from")) - Number(el.value), 4);
+    live.forEach(function (entry) {
+      realClearInterval(entry.real);
+      entry.real = realSetInterval(entry.run, ms);
+    });
+  }, true);
   window.setTimeout = function (fn, ms) {
     return realSetTimeout(guarded("setTimeout", fn, [].slice.call(arguments, 2)), ms);
   };
@@ -55,7 +70,7 @@ export const RUNTIME = String.raw`
   } });
 
   // ---- Flash guard: stop everything if an element's colours keep making big
-  // jumps. Smooth hue changes pass; jumping between opposite colours doesn't.
+  // jumps, or if its hue goes round the color wheel more than twice a second.
   // This is best effort and only sees changes to style and class attributes.
   var looks = new WeakMap();
   var readLook = function (el) {
@@ -69,6 +84,10 @@ export const RUNTIME = String.raw`
     var alpha = c.length > 3 ? c[3] : 1;
     return { fns: fns, light: (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255 * alpha, opacity: Number(cs.opacity) };
   };
+  var hueStep = function (a, b) {
+    var d = Math.abs((a.fns["hue-rotate"] || 0) - (b.fns["hue-rotate"] || 0)) % 360;
+    return Math.min(d, 360 - d);
+  };
   var bigJump = function (a, b) {
     if (Math.abs(a.light - b.light) > 0.2 || Math.abs(a.opacity - b.opacity) > 0.3) return true;
     return Object.keys(Object.assign({}, a.fns, b.fns)).some(function (k) {
@@ -76,7 +95,7 @@ export const RUNTIME = String.raw`
       var rest = /^(hue-rotate|invert|sepia|grayscale)$/.test(k) ? 0 : 1;
       var x = k in a.fns ? a.fns[k] : rest, y = k in b.fns ? b.fns[k] : rest;
       var d = Math.abs(x - y);
-      if (k === "hue-rotate") { d = d % 360; return Math.min(d, 360 - d) > 60; }
+      if (k === "hue-rotate") return hueStep(a, b) > 60;
       return d > 0.4;
     });
   };
@@ -86,12 +105,15 @@ export const RUNTIME = String.raw`
       var now = performance.now(), next = readLook(el), was = looks.get(el);
       var jumps = was ? was.jumps.filter(function (t) { return now - t < 1000; }) : [];
       if (was && bigJump(was.look, next)) jumps.push(now);
-      looks.set(el, { look: next, jumps: jumps });
-      if (jumps.length > 3 && !blocked) {
+      var turns = was ? was.turns.filter(function (t) { return now - t.at < 1000; }) : [];
+      if (was) turns.push({ at: now, by: hueStep(was.look, next) });
+      var turned = turns.reduce(function (sum, t) { return sum + t.by; }, 0);
+      looks.set(el, { look: next, jumps: jumps, turns: turns });
+      if ((jumps.length > 3 || turned > 720) && !blocked) {
         blocked = true;
-        live.forEach(realClearInterval);
+        live.forEach(function (entry) { realClearInterval(entry.real); });
         live.clear();
-        send("notice", { text: "Stopped: the colors were jumping fast enough to flash, which can trigger seizures. Use smaller changes." });
+        send("notice", { text: "Stopped: the colors were changing fast enough to flash, which can trigger seizures. Use smaller changes." });
       }
     });
   }).observe(document, { subtree: true, attributes: true, attributeFilter: ["style", "class"] });
@@ -122,11 +144,14 @@ export const RUNTIME = String.raw`
     if (key !== lastVars) { lastVars = key; send("vars", { vars: list }); }
   };
 
+  var logs = [];
   ["log", "info", "warn", "error"].forEach(function (level) {
     var real = console[level].bind(console);
     console[level] = function () {
       real.apply(null, arguments);
-      send("log", { text: [].map.call(arguments, function (a) { return typeof a === "string" ? a : show(a); }).join(" ") });
+      var text = [].map.call(arguments, function (a) { return typeof a === "string" ? a : show(a); }).join(" ");
+      logs.push(text);
+      send("log", { text: text });
     };
   });
   window.addEventListener("error", function (e) {
@@ -164,6 +189,7 @@ export const RUNTIME = String.raw`
     style: style,
     hue: hue,
     changes: async function (read, ms) { var a = read(); await wait(ms || 400); return read() !== a; },
+    logged: function (text) { return logs.indexOf(String(text)) !== -1; },
     press: pointer("pointerdown"),
     release: pointer("pointerup"),
     uses: function (text) { return text instanceof RegExp ? text.test(cfg.plain) : cfg.plain.replace(/\s/g, "").includes(text.replace(/\s/g, "")); },
@@ -193,6 +219,11 @@ export const RUNTIME = String.raw`
     document.head.appendChild(s).remove();
   };
   document.addEventListener("DOMContentLoaded", function () {
+    // Sliders and text boxes keep the learner's value from the last run.
+    Object.keys(cfg.inputs).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && "value" in el) el.value = cfg.inputs[id];
+    });
     runScript(cfg.setup);
     runScript(cfg.code);
     send("ready", {});

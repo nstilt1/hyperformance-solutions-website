@@ -16,6 +16,7 @@ const PRESETS = [
   { name: "Style keeps changing", label: "The color keeps changing", test: 'await changes(() => style("html", "filter"), 500)', hint: "" },
   { name: "Change stops by itself", label: "It stops after 2 seconds", test: 'await wait(2500), !(await changes(() => style("html", "filter"), 500))', hint: "" },
   { name: "Holding a button works", label: "Holding the button changes the page", test: 'press("#button"), await changes(() => style("html", "filter"), 500)', hint: "" },
+  { name: "Console shows text", label: "The console shows hi", test: 'logged("hi")', hint: "Add console.log with your variable inside the brackets." },
   { name: "Code uses something", label: "You used setInterval", test: 'uses("setInterval(")', hint: "" },
 ]
 

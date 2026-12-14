@@ -27,12 +27,12 @@ let counter = 0
  * Returns { id, html } or { error } when the JavaScript can't be parsed.
  * `run: false` shows the page without running learner code or checks.
  */
-export function buildRun({ page = {}, files = {}, setup = "", checks = [], photos = [], run = true, maxMs = 10000 }) {
+export function buildRun({ page = {}, files = {}, setup = "", checks = [], photos = [], inputs = {}, run = true, maxMs = 10000 }) {
   const js = prepareJs(run ? files.js ?? "" : "")
   if (js.error) return { error: js.error }
   const id = `run-${++counter}-${Math.random().toString(36).slice(2, 8)}`
   const config = {
-    id, maxMs, setup, code: js.code, names: js.names,
+    id, maxMs, setup, inputs, code: js.code, names: js.names,
     plain: [js.plain, files.css ?? "", files.html ?? ""].join("\n"),
     checks: run ? checks.map((c) => c.test) : [],
   }

@@ -101,7 +101,7 @@ function Player({ lesson, index, unlocks }) {
         </div>
         <StepWorkspace step={step} files={files} onFilesChange={setFiles} runner={runner} photos={photos} photoStatus={photoStatus}
           photoQuery={query ?? ""} onPhotoQuery={searchFor} loading={!loaded}
-          onReset={() => { setFiles(step.start); runner.show(step.start) }} />
+          onReset={() => { setFiles(step.start); runner.forgetInputs(); runner.show(step.start) }} />
       </div>
     </div>
   )
